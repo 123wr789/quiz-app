@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="刷题宝">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="拍照上传题目，随时随地乱序练习">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>刷题宝</title>
+</head>
+<body>
+
+  <!-- ===== 顶部导航 ===== -->
+  <header class="header">
+    <h1>我的题库</h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="exportBtn" title="导出数据">📤</button>
+    </div>
+  </header>
+
+  <!-- ===== 主内容区 ===== -->
+  <main class="main-content">
+
+    <!-- 题库视图 -->
+    <div class="view active" id="view-bank">
+      <div class="stats-bar">
+        <div class="stat-chip">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">总题数</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-num" id="statAccuracy">--</div>
+          <div class="stat-label">正确率</div>
+        </div>
+      </div>
+
+      <!-- 组卷测试 -->
+      <div class="form-section quiz-panel" id="quizPanel">
+        <h3>📝 组卷测试</h3>
+        <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:12px;">
+          随机抽取指定数量的题目进行一次模拟测试
+        </p>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="quizCount" placeholder="题目数量" min="1" max="999"
+            style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:0.95rem;text-align:center;">
+          <button class="btn btn-primary" id="startQuizBtn" style="width:auto;white-space:nowrap;">🎯 开始测试</button>
+        </div>
+      </div>
+
+      <div class="question-grid" id="questionGrid"></div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <span class="empty-icon">📸</span>
+        <p>还没有题目<br>点击下方 <strong>「添加」</strong> 拍照上传吧！</p>
+      </div>
+    </div>
+
+    <!-- 添加题目视图 -->
+    <div class="view" id="view-add">
+      <div class="form-section">
+        <h3>📷 题目图片</h3>
+        <div class="image-upload-area" id="uploadArea">
+          <span class="upload-icon">📷</span>
+          <p>点击选择图片或拍照，支持粘贴和拖拽</p>
+        </div>
+        <input type="file" id="imageInput" accept="image/*" multiple style="display:none;">
+        <div class="image-preview" id="imagePreview"></div>
+      </div>
+
+      <div class="form-section">
+        <h3>📝 题目信息</h3>
+        <div class="form-group">
+          <label for="answerInput">答案</label>
+          <textarea id="answerInput" placeholder="输入这道题的答案..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="tagsInput">标签（选填，逗号分隔）</label>
+          <input type="text" id="tagsInput" placeholder="例如：数学, 第一章, 易错">
+        </div>
+        <button class="btn btn-primary" id="saveBtn">💾 保存题目</button>
+      </div>
+    </div>
+
+    <!-- 统计视图 -->
+    <div class="view" id="view-stats">
+      <div class="stats-bar" style="flex-wrap:wrap;">
+        <div class="stat-chip">
+          <div class="stat-num" id="statsTotal">0</div>
+          <div class="stat-label">总题数</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-num" id="statsAttempts">0</div>
+          <div class="stat-label">练习次数</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-num" id="statsCorrect">0</div>
+          <div class="stat-label">答对</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-num" id="statsIncorrect">0</div>
+          <div class="stat-label">答错</div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>📊 综合正确率</h3>
+        <div style="text-align:center;padding:20px 0;">
+          <div style="font-size:3rem;font-weight:800;color:var(--primary);" id="statsAccuracy">0%</div>
+          <div style="margin-top:10px;background:#e2e8f0;border-radius:10px;height:10px;overflow:hidden;">
+            <div id="accuracyBar" style="height:100%;width:0%;border-radius:10px;transition:width 0.5s;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===== 底部导航 ===== -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-view="bank">
+      <span class="nav-icon">📚</span>
+      <span>题库</span>
+    </button>
+    <button class="nav-item" data-view="add">
+      <span class="nav-icon">➕</span>
+      <span>添加</span>
+    </button>
+    <button class="nav-item" data-view="stats">
+      <span class="nav-icon">📊</span>
+      <span>统计</span>
+    </button>
+  </nav>
+
+  <!-- ===== 练习模式覆盖层 ===== -->
+  <div class="practice-overlay" id="practiceOverlay">
+    <div class="practice-header">
+      <span class="practice-progress" id="practiceProgress">0 / 0</span>
+      <span style="font-size:0.8rem;color:rgba(255,255,255,0.5);">点击图片可放大</span>
+      <button class="practice-close" id="practiceClose">✕</button>
+    </div>
+    <div class="practice-body" id="practiceBody">
+      <button class="practice-nav practice-nav-left" id="btnPrev" title="上一题">◀</button>
+      <div class="practice-card" id="practiceCard">
+        <div class="practice-card-image">
+          <img id="practiceImage" src="" alt="题目">
+        </div>
+        <div class="practice-card-answer" id="practiceAnswerArea">
+          <div class="answer-label">答案</div>
+          <div class="answer-text" id="practiceAnswerText"></div>
+        </div>
+      </div>
+      <button class="practice-nav practice-nav-right" id="btnNext" title="下一题">▶</button>
+    </div>
+    <div class="practice-skip-wrap">
+      <button class="btn btn-skip" id="btnSkip">⏭ 跳过（不看答案）</button>
+    </div>
+    <div class="practice-tap-hint" id="practiceTapHint">
+        <button class="btn btn-reveal" id="btnReveal">💡 查看答案</button>
+      </div>
+    <div class="practice-actions" id="practiceActions" style="display:none;">
+      <button class="btn btn-danger" id="btnIncorrect">✗ 做错了</button>
+      <button class="btn btn-success" id="btnCorrect">✓ 做对了</button>
+    </div>
+  </div>
+
+  <!-- ===== 图片放大预览层 ===== -->
+  <div class="zoom-overlay" id="zoomOverlay">
+    <span class="zoom-close" id="zoomClose">✕</span>
+    <img id="zoomImage" src="" alt="题目放大">
+    <p class="zoom-hint">点击任意位置关闭</p>
+  </div>
+
+  <!-- ===== 图片编辑器弹窗 ===== -->
+  <div class="modal-overlay" id="editorModal">
+    <div class="modal editor-modal">
+      <h3>✂️ 编辑图片</h3>
+      <div class="editor-canvas-wrap" id="editorCanvasWrap">
+        <canvas id="editorCanvas"></canvas>
+        <div class="crop-selector" id="cropSelector" style="display:none;"></div>
+      </div>
+      <p style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:10px;" id="editorModeHint">旋转或裁剪图片，确认后替换原图</p>
+      <div class="editor-tools">
+        <button class="btn btn-secondary" id="btnRotateLeft">↺ 左转</button>
+        <button class="btn btn-secondary" id="btnRotateRight">↻ 右转</button>
+        <button class="btn btn-secondary" id="btnCropMode">✂️ 裁剪</button>
+        <button class="btn btn-secondary" id="btnResetEdit">↩ 重置</button>
+      </div>
+      <div class="btn-group" style="margin-top:12px;">
+        <button class="btn btn-secondary" id="btnEditCancel">取消</button>
+        <button class="btn btn-primary" id="btnEditConfirm">✅ 确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 确认对话框 ===== -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <h3>确认操作</h3>
+      <p id="confirmMessage"></p>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="confirmCancel">取消</button>
+        <button class="btn btn-primary" id="confirmOk">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 脚本 ===== -->
+  <script src="./js/db.js"></script>
+  <script src="./js/app.js"></script>
+
+  <!-- 注册 Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(() => {
+          console.log('Service Worker 注册成功');
+        }).catch(err => {
+          console.log('Service Worker 注册失败:', err);
+        });
+      });
+    }
+  </script>
+
+</body>
+</html>
